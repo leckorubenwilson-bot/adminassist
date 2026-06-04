@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Assistant Administratif"
+version = "1.0.0"
+id = "artifacts/admin-assistant"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23761
+
+[services.development]
+run = "pnpm --filter @workspace/admin-assistant run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/admin-assistant", "run", "build" ]
+publicDir = "artifacts/admin-assistant/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23761"
+BASE_PATH = "/"
