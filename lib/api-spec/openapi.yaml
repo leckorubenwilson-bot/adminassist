@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API specification pour l'assistant administratif français
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: documents
+    description: Document management
+  - name: resiliations
+    description: Subscription cancellation requests
+  - name: remboursements
+    description: Refund requests
+  - name: openai
+    description: OpenAI AI chat operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,436 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # --- Documents ---
+  /documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List all documents
+      responses:
+        "200":
+          description: List of documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+    post:
+      operationId: createDocument
+      tags: [documents]
+      summary: Create a document record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentInput"
+      responses:
+        "201":
+          description: Created document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      tags: [documents]
+      summary: Get a document by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /documents/stats:
+    get:
+      operationId: getDocumentStats
+      tags: [documents]
+      summary: Get document statistics
+      responses:
+        "200":
+          description: Document statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentStats"
+
+  # --- Résiliations ---
+  /resiliations:
+    get:
+      operationId: listResiliations
+      tags: [resiliations]
+      summary: List all cancellation requests
+      responses:
+        "200":
+          description: List of cancellation requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Resiliation"
+    post:
+      operationId: createResiliation
+      tags: [resiliations]
+      summary: Create a cancellation request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResiliationInput"
+      responses:
+        "201":
+          description: Created cancellation request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resiliation"
+  /resiliations/{id}:
+    get:
+      operationId: getResiliation
+      tags: [resiliations]
+      summary: Get a cancellation request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cancellation request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resiliation"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateResiliation
+      tags: [resiliations]
+      summary: Update a cancellation request status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResiliationUpdate"
+      responses:
+        "200":
+          description: Updated cancellation request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resiliation"
+    delete:
+      operationId: deleteResiliation
+      tags: [resiliations]
+      summary: Delete a cancellation request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+  /resiliations/stats:
+    get:
+      operationId: getResiliationStats
+      tags: [resiliations]
+      summary: Get cancellation request statistics
+      responses:
+        "200":
+          description: Cancellation statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResiliationStats"
+
+  # --- Remboursements ---
+  /remboursements:
+    get:
+      operationId: listRemboursements
+      tags: [remboursements]
+      summary: List all refund requests
+      responses:
+        "200":
+          description: List of refund requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Remboursement"
+    post:
+      operationId: createRemboursement
+      tags: [remboursements]
+      summary: Create a refund request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemboursementInput"
+      responses:
+        "201":
+          description: Created refund request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remboursement"
+  /remboursements/{id}:
+    get:
+      operationId: getRemboursement
+      tags: [remboursements]
+      summary: Get a refund request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Refund request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remboursement"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateRemboursement
+      tags: [remboursements]
+      summary: Update a refund request status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemboursementUpdate"
+      responses:
+        "200":
+          description: Updated refund request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remboursement"
+    delete:
+      operationId: deleteRemboursement
+      tags: [remboursements]
+      summary: Delete a refund request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+  /remboursements/stats:
+    get:
+      operationId: getRemboursementStats
+      tags: [remboursements]
+      summary: Get refund request statistics
+      responses:
+        "200":
+          description: Refund statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemboursementStats"
+
+  # --- Dashboard ---
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [health]
+      summary: Get dashboard summary counts
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  # --- OpenAI Chat ---
+  /openai/conversations:
+    get:
+      operationId: listOpenaiConversations
+      tags: [openai]
+      summary: List all conversations
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiConversation"
+    post:
+      operationId: createOpenaiConversation
+      tags: [openai]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenaiConversationInput"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversation"
+  /openai/conversations/{id}:
+    get:
+      operationId: getOpenaiConversation
+      tags: [openai]
+      summary: Get conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversationWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    delete:
+      operationId: deleteOpenaiConversation
+      tags: [openai]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /openai/conversations/{id}/messages:
+    get:
+      operationId: listOpenaiMessages
+      tags: [openai]
+      summary: List messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiMessage"
+    post:
+      operationId: sendOpenaiMessage
+      tags: [openai]
+      summary: Send a text message and receive a streaming text response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenaiMessageInput"
+      responses:
+        "200":
+          description: SSE stream of assistant text chunks
+          content:
+            text/event-stream: {}
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +470,356 @@ components:
       required:
         - status
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    # --- Documents ---
+    Document:
+      type: object
+      properties:
+        id:
+          type: integer
+        nom:
+          type: string
+        type:
+          type: string
+        description:
+          type: ["string", "null"]
+        objectPath:
+          type: ["string", "null"]
+        taille:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - nom
+        - type
+        - createdAt
+        - updatedAt
+
+    DocumentInput:
+      type: object
+      properties:
+        nom:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        objectPath:
+          type: string
+        taille:
+          type: integer
+      required:
+        - nom
+        - type
+
+    DocumentStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        parType:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              count:
+                type: integer
+            required: [type, count]
+      required:
+        - total
+        - parType
+
+    # --- Résiliations ---
+    Resiliation:
+      type: object
+      properties:
+        id:
+          type: integer
+        service:
+          type: string
+        fournisseur:
+          type: string
+        motif:
+          type: ["string", "null"]
+        statut:
+          type: string
+          enum: [en_attente, envoyee, confirmee, refusee]
+        dateResiliation:
+          type: ["string", "null"]
+          format: date
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - service
+        - fournisseur
+        - statut
+        - createdAt
+        - updatedAt
+
+    ResiliationInput:
+      type: object
+      properties:
+        service:
+          type: string
+        fournisseur:
+          type: string
+        motif:
+          type: string
+        dateResiliation:
+          type: string
+          format: date
+        notes:
+          type: string
+      required:
+        - service
+        - fournisseur
+
+    ResiliationUpdate:
+      type: object
+      properties:
+        statut:
+          type: string
+          enum: [en_attente, envoyee, confirmee, refusee]
+        notes:
+          type: string
+        dateResiliation:
+          type: string
+          format: date
+
+    ResiliationStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        enAttente:
+          type: integer
+        envoyees:
+          type: integer
+        confirmees:
+          type: integer
+        refusees:
+          type: integer
+      required:
+        - total
+        - enAttente
+        - envoyees
+        - confirmees
+        - refusees
+
+    # --- Remboursements ---
+    Remboursement:
+      type: object
+      properties:
+        id:
+          type: integer
+        objet:
+          type: string
+        montant:
+          type: number
+        devise:
+          type: string
+        destinataire:
+          type: string
+        motif:
+          type: ["string", "null"]
+        statut:
+          type: string
+          enum: [en_attente, soumis, approuve, rembourse, rejete]
+        dateAchat:
+          type: ["string", "null"]
+          format: date
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - objet
+        - montant
+        - devise
+        - destinataire
+        - statut
+        - createdAt
+        - updatedAt
+
+    RemboursementInput:
+      type: object
+      properties:
+        objet:
+          type: string
+        montant:
+          type: number
+        devise:
+          type: string
+        destinataire:
+          type: string
+        motif:
+          type: string
+        dateAchat:
+          type: string
+          format: date
+        notes:
+          type: string
+      required:
+        - objet
+        - montant
+        - destinataire
+
+    RemboursementUpdate:
+      type: object
+      properties:
+        statut:
+          type: string
+          enum: [en_attente, soumis, approuve, rembourse, rejete]
+        notes:
+          type: string
+
+    RemboursementStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        enAttente:
+          type: integer
+        soumis:
+          type: integer
+        approuves:
+          type: integer
+        rembourses:
+          type: integer
+        rejetes:
+          type: integer
+        montantTotal:
+          type: number
+      required:
+        - total
+        - enAttente
+        - soumis
+        - approuves
+        - rembourses
+        - rejetes
+        - montantTotal
+
+    # --- Dashboard ---
+    DashboardSummary:
+      type: object
+      properties:
+        documentsTotal:
+          type: integer
+        resiliationsEnAttente:
+          type: integer
+        remboursementsEnAttente:
+          type: integer
+        conversationsTotal:
+          type: integer
+      required:
+        - documentsTotal
+        - resiliationsEnAttente
+        - remboursementsEnAttente
+        - conversationsTotal
+
+    # --- OpenAI ---
+    OpenaiConversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - createdAt
+
+    OpenaiMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - createdAt
+
+    OpenaiConversationInput:
+      type: object
+      properties:
+        title:
+          type: string
+      required:
+        - title
+
+    OpenaiMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+
+    OpenaiConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenaiMessage"
+      required:
+        - id
+        - title
+        - createdAt
+        - messages
+
+    OpenaiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
