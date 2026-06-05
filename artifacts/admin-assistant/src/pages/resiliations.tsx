@@ -13,22 +13,19 @@ import { XOctagon, Plus, Trash2, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ResiliationForm } from "@/components/forms/ResiliationForm";
-
-const statusColors: Record<string, string> = {
-  en_attente: "border-yellow-300 bg-yellow-50 text-yellow-800",
-  envoyee: "border-blue-300 bg-blue-50 text-blue-800",
-  confirmee: "border-green-300 bg-green-50 text-green-800",
-  refusee: "border-red-300 bg-red-50 text-red-800",
-};
+import { Badge } from "@/components/ui/badge";
 
 const STATUS_OPTIONS = [
-  { value: "en_attente", label: "En attente" },
-  { value: "envoyee", label: "Envoyée" },
-  { value: "confirmee", label: "Confirmée" },
-  { value: "refusee", label: "Refusée" },
+  { value: "en_attente", label: "En attente", color: "border-yellow-300 bg-yellow-50 text-yellow-800", badge: "bg-yellow-100 text-yellow-800 hover:bg-yellow-200" },
+  { value: "envoyee",   label: "Envoyée",    color: "border-blue-300 bg-blue-50 text-blue-800",       badge: "bg-blue-100 text-blue-800 hover:bg-blue-200" },
+  { value: "confirmee", label: "Confirmée",  color: "border-green-300 bg-green-50 text-green-800",    badge: "bg-green-100 text-green-800 hover:bg-green-200" },
+  { value: "refusee",   label: "Refusée",    color: "border-red-300 bg-red-50 text-red-800",          badge: "bg-red-100 text-red-800 hover:bg-red-200" },
 ] as const;
 
 type StatutResiliation = typeof STATUS_OPTIONS[number]["value"];
+
+const colorByValue = Object.fromEntries(STATUS_OPTIONS.map(o => [o.value, o.color]));
+const badgeByValue = Object.fromEntries(STATUS_OPTIONS.map(o => [o.value, o.badge]));
 
 function StatusSelect({ id, statut }: { id: number; statut: string }) {
   const queryClient = useQueryClient();
@@ -36,29 +33,20 @@ function StatusSelect({ id, statut }: { id: number; statut: string }) {
 
   const handleChange = (newStatut: StatutResiliation) => {
     if (newStatut === statut) return;
-    update.mutate(
-      { id, data: { statut: newStatut } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListResiliationsQueryKey() });
-        },
-      }
-    );
+    update.mutate({ id, data: { statut: newStatut } }, {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: getListResiliationsQueryKey() }),
+    });
   };
 
   return (
     <div className="flex items-center gap-2">
       <Select value={statut} onValueChange={handleChange} disabled={update.isPending}>
-        <SelectTrigger
-          className={`h-7 text-xs font-medium border px-2 w-auto min-w-[110px] ${statusColors[statut] ?? "border-gray-200 bg-gray-50 text-gray-800"}`}
-        >
+        <SelectTrigger className={`h-7 text-xs font-medium border px-2 w-auto min-w-[110px] ${colorByValue[statut] ?? "border-gray-200 bg-gray-50 text-gray-800"}`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {STATUS_OPTIONS.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value} className="text-xs">
-              {opt.label}
-            </SelectItem>
+            <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -72,16 +60,21 @@ export default function Resiliations() {
   const { data: resiliations, isLoading } = useListResiliations();
   const deleteRes = useDeleteResiliation();
   const [formOpen, setFormOpen] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<StatutResiliation | "tous">("tous");
 
   const handleDelete = (id: number) => {
     if (confirm("Supprimer cette demande ?")) {
       deleteRes.mutate({ id }, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListResiliationsQueryKey() });
-        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: getListResiliationsQueryKey() }),
       });
     }
   };
+
+  const countByStatus = (statut: string) => resiliations?.filter(r => r.statut === statut).length ?? 0;
+
+  const filtered = activeFilter === "tous"
+    ? resiliations
+    : resiliations?.filter(r => r.statut === activeFilter);
 
   return (
     <div className="space-y-6">
@@ -96,17 +89,48 @@ export default function Resiliations() {
         </Button>
       </div>
 
+      {/* Filter bar */}
+      {!isLoading && (resiliations?.length ?? 0) > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <Badge
+            onClick={() => setActiveFilter("tous")}
+            className={`cursor-pointer px-3 py-1 text-xs font-medium select-none ${activeFilter === "tous" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+          >
+            Tous ({resiliations?.length ?? 0})
+          </Badge>
+          {STATUS_OPTIONS.map(opt => {
+            const count = countByStatus(opt.value);
+            if (count === 0) return null;
+            return (
+              <Badge
+                key={opt.value}
+                onClick={() => setActiveFilter(activeFilter === opt.value ? "tous" : opt.value)}
+                className={`cursor-pointer px-3 py-1 text-xs font-medium select-none ${activeFilter === opt.value ? opt.badge + " ring-2 ring-offset-1 ring-current" : opt.badge}`}
+              >
+                {opt.label} ({count})
+              </Badge>
+            );
+          })}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="p-8 text-center text-muted-foreground">Chargement...</div>
-      ) : resiliations?.length === 0 ? (
+      ) : filtered?.length === 0 ? (
         <Card className="p-12 flex flex-col items-center justify-center text-center">
           <XOctagon className="h-12 w-12 text-muted-foreground/50 mb-4" />
-          <p className="text-lg font-medium">Aucune résiliation</p>
-          <p className="text-muted-foreground">Cliquez sur « Nouvelle résiliation » pour commencer.</p>
+          <p className="text-lg font-medium">
+            {activeFilter === "tous" ? "Aucune résiliation" : "Aucune résiliation dans ce statut"}
+          </p>
+          <p className="text-muted-foreground">
+            {activeFilter === "tous"
+              ? "Cliquez sur « Nouvelle résiliation » pour commencer."
+              : <button className="underline text-primary" onClick={() => setActiveFilter("tous")}>Voir toutes les résiliations</button>}
+          </p>
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {resiliations?.map((res) => (
+          {filtered?.map((res) => (
             <Card key={res.id}>
               <CardHeader className="pb-2">
                 <div className="flex justify-between items-start">
