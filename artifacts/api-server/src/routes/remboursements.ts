@@ -15,6 +15,12 @@ import {
 
 const router: IRouter = Router();
 
+type DbRemboursement = typeof remboursementsTable.$inferSelect;
+
+function normalize(item: DbRemboursement) {
+  return { ...item, montant: Number(item.montant) };
+}
+
 router.get("/remboursements/stats", async (_req, res): Promise<void> => {
   const rows = await db
     .select({ statut: remboursementsTable.statut, count: sql<number>`count(*)::int` })
@@ -47,7 +53,7 @@ router.get("/remboursements/stats", async (_req, res): Promise<void> => {
 
 router.get("/remboursements", async (_req, res): Promise<void> => {
   const items = await db.select().from(remboursementsTable).orderBy(remboursementsTable.createdAt);
-  res.json(ListRemboursementsResponse.parse(items));
+  res.json(ListRemboursementsResponse.parse(items.map(normalize)));
 });
 
 router.post("/remboursements", async (req, res): Promise<void> => {
@@ -56,8 +62,12 @@ router.post("/remboursements", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [item] = await db.insert(remboursementsTable).values(parsed.data).returning();
-  res.status(201).json(GetRemboursementResponse.parse(item));
+  const insertData = {
+    ...parsed.data,
+    montant: String(parsed.data.montant),
+  };
+  const [item] = await db.insert(remboursementsTable).values(insertData).returning();
+  res.status(201).json(GetRemboursementResponse.parse(normalize(item)));
 });
 
 router.get("/remboursements/:id", async (req, res): Promise<void> => {
@@ -71,7 +81,7 @@ router.get("/remboursements/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Remboursement non trouvé" });
     return;
   }
-  res.json(GetRemboursementResponse.parse(item));
+  res.json(GetRemboursementResponse.parse(normalize(item)));
 });
 
 router.patch("/remboursements/:id", async (req, res): Promise<void> => {
@@ -94,7 +104,7 @@ router.patch("/remboursements/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Remboursement non trouvé" });
     return;
   }
-  res.json(UpdateRemboursementResponse.parse(item));
+  res.json(UpdateRemboursementResponse.parse(normalize(item)));
 });
 
 router.delete("/remboursements/:id", async (req, res): Promise<void> => {
